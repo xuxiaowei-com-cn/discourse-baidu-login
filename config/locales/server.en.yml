@@ -1,0 +1,12 @@
+en:
+  baidu_login:
+    name: "Baidu"
+  plugins:
+    discourse_baidu_login:
+      name: "Baidu Login"
+  site_settings:
+    baidu_login_enabled: "Enable Baidu login"
+    baidu_login_client_id: "API Key of the Baidu app"
+    baidu_login_client_secret: "Secret Key of the Baidu app"
+    baidu_login_scope: "OAuth scopes, space separated; defaults to the minimal scope basic"
+    baidu_login_button_title: "Text shown on the Baidu login button"

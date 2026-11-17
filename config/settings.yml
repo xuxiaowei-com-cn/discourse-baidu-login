@@ -1,0 +1,29 @@
+baidu:
+  baidu_login_enabled:
+    default: false
+    client: true
+    type: bool
+    area: "login"
+
+  baidu_login_client_id:
+    default: ""
+    type: string
+    area: "login"
+
+  baidu_login_client_secret:
+    default: ""
+    type: string
+    secret: true
+    area: "login"
+
+  # 最小权限：basic 即可登录并获取展示名
+  baidu_login_scope:
+    default: "basic"
+    type: string
+    area: "login"
+
+  baidu_login_button_title:
+    default: "百度登录"
+    client: true
+    type: string
+    area: "login"

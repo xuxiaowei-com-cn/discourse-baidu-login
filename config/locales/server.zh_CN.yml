@@ -1,0 +1,12 @@
+zh_CN:
+  baidu_login:
+    name: "百度"
+  plugins:
+    discourse_baidu_login:
+      name: "百度登录"
+  site_settings:
+    baidu_login_enabled: "启用百度登录"
+    baidu_login_client_id: "百度应用的 API Key"
+    baidu_login_client_secret: "百度应用的 Secret Key"
+    baidu_login_scope: "授权 scope，空格分隔多个，默认 basic（最小权限）"
+    baidu_login_button_title: "百度登录按钮显示的文字"

@@ -1,0 +1,13 @@
+en:
+  js:
+    login:
+      baidu:
+        name: "Baidu"
+        title: "Log in with Baidu"
+        sr_title: "Log in with Baidu"
+        message: "Authenticate with Baidu"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          baidu: "Baidu Login"

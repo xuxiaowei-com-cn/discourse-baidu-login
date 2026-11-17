@@ -1,0 +1,13 @@
+zh_CN:
+  js:
+    login:
+      baidu:
+        name: "百度"
+        title: "使用百度账号登录"
+        sr_title: "使用百度账号登录"
+        message: "使用百度账号进行身份验证"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          baidu: "百度登录"
