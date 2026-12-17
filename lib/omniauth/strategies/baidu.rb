@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 require "omniauth-oauth2"
-require "faraday"
 require "json"
+require "net/http"
 require "uri"
 
 # 百度账号（Baidu）OAuth 2.0 登录策略。
@@ -59,16 +59,18 @@ class OmniAuth::Strategies::Baidu < ::OmniAuth::Strategies::OAuth2
     code = request.params["code"].to_s
     raise CallbackError.new(:missing_code, "Missing Baidu authorization code") if code.blank?
 
-    response = http.get("/oauth/2.0/token") do |req|
-      req.params["grant_type"] = "authorization_code"
-      req.params["code"] = code
-      req.params["client_id"] = options.client_id.to_s
-      req.params["client_secret"] = options.client_secret.to_s
-      req.params["redirect_uri"] = callback_url
-    end
+    params = {
+      "grant_type" => "authorization_code",
+      "code" => code,
+      "client_id" => options.client_id.to_s,
+      "client_secret" => options.client_secret.to_s,
+      "redirect_uri" => callback_url,
+    }
+    response = http_get(TOKEN_URL, params)
     data = parse_json(response.body)
 
-    unless response.success? && data["access_token"].present? && data["error"].blank?
+    unless response.is_a?(Net::HTTPSuccess) && data["access_token"].present? &&
+             data["error"].blank?
       message =
         data["error_description"].presence || data["error"].presence ||
           "Baidu token request failed"
@@ -82,7 +84,7 @@ class OmniAuth::Strategies::Baidu < ::OmniAuth::Strategies::OAuth2
       refresh_token: data["refresh_token"],
       expires_in: data["expires_in"],
     )
-  rescue Faraday::Error => e
+  rescue FinalDestination::RequestError => e
     log_warn("token request error: #{e.class}: #{e.message}")
     raise CallbackError.new(:baidu_connection_error, e.message)
   end
@@ -110,13 +112,11 @@ class OmniAuth::Strategies::Baidu < ::OmniAuth::Strategies::OAuth2
   def raw_info
     return @raw_info if defined?(@raw_info)
 
-    response = http.get("/rest/2.0/passport/users/getInfo") do |req|
-      req.params["access_token"] = access_token.token
-      req.params["get_unionid"] = "1"
-    end
+    params = { "access_token" => access_token.token, "get_unionid" => "1" }
+    response = http_get(USERINFO_URL, params)
     data = parse_json(response.body)
 
-    if response.success? && data["error_code"].blank? && data["error"].blank? &&
+    if response.is_a?(Net::HTTPSuccess) && data["error_code"].blank? && data["error"].blank? &&
          (data["openid"].present? || data["userid"].present?)
       @raw_info = data
     else
@@ -128,7 +128,7 @@ class OmniAuth::Strategies::Baidu < ::OmniAuth::Strategies::OAuth2
       )
       raise CallbackError.new(:baidu_userinfo_error, message)
     end
-  rescue Faraday::Error => e
+  rescue FinalDestination::RequestError => e
     log_warn("userinfo request error: #{e.class}: #{e.message}")
     raise CallbackError.new(:baidu_connection_error, e.message)
   end
@@ -139,12 +139,18 @@ class OmniAuth::Strategies::Baidu < ::OmniAuth::Strategies::OAuth2
 
   private
 
-  def http
-    @http ||=
-      Faraday.new("https://openapi.baidu.com") do |conn|
-        conn.options.timeout = 10
-        conn.options.open_timeout = 5
-      end
+  def http_get(url, params)
+    uri = URI(url)
+    uri.query = URI.encode_www_form(params)
+    request = FinalDestination::HTTP::Get.new(uri)
+    FinalDestination::HTTP.start(
+      uri.hostname,
+      uri.port,
+      use_ssl: uri.scheme == "https",
+      open_timeout: 5,
+      read_timeout: 10,
+      write_timeout: 10,
+    ) { |http| http.request(request) }
   end
 
   # 百度头像字段是相对值，需要拼到固定前缀；已经是完整 URL 时直接使用
